@@ -1,0 +1,716 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#0f172a" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <link rel="manifest" href="./manifest.json" />
+  <title>Amine Rent A Car - App الحريف</title>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg: #f1f5f9;
+      --surface: #ffffff;
+      --primary: #0f172a;
+      --accent: #f59e0b;
+      --text: #1e293b;
+      --muted: #64748b;
+      --border: #e2e8f0;
+      --radius: 16px;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+    body {
+      font-family: 'Cairo', sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      padding-bottom: 84px;
+      line-height: 1.5;
+    }
+    .app-header {
+      background: var(--primary);
+      color: #fff;
+      padding: 14px 16px;
+      position: sticky;
+      top: 0;
+      z-index: 50;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      box-shadow: 0 2px 10px rgba(0,0,0,0.15);
+    }
+    .brand { display: flex; align-items: center; gap: 10px; }
+    .brand img {
+      width: 38px;
+      height: 38px;
+      border-radius: 10px;
+      object-fit: cover;
+      background: #fff;
+    }
+    .brand h1 { font-size: 16px; font-weight: 800; }
+    .brand p { font-size: 11px; color: #cbd5e1; }
+    .install-btn {
+      background: rgba(245, 158, 11, 0.18);
+      color: var(--accent);
+      border: 1px solid var(--accent);
+      padding: 6px 12px;
+      border-radius: 10px;
+      font-family: inherit;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+      display: none;
+    }
+    .container { max-width: 540px; margin: 0 auto; padding: 14px; }
+    .view { display: none; animation: fadeIn 0.2s ease; }
+    .view.active { display: block; }
+    @keyframes fadeIn { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: translateY(0); } }
+
+    .search-box {
+      width: 100%;
+      padding: 12px 14px;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      font-family: inherit;
+      font-size: 14px;
+      background: var(--surface);
+      margin-bottom: 10px;
+    }
+    .chips { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 6px; margin-bottom: 12px; }
+    .chip {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      padding: 6px 14px;
+      border-radius: 20px;
+      font-size: 13px;
+      font-weight: 600;
+      white-space: nowrap;
+      cursor: pointer;
+    }
+    .chip.active { background: var(--primary); color: #fff; border-color: var(--primary); }
+
+    .car-card {
+      background: var(--surface);
+      border-radius: var(--radius);
+      overflow: hidden;
+      margin-bottom: 14px;
+      box-shadow: 0 2px 8px rgba(15,23,42,0.06);
+      border: 1px solid var(--border);
+    }
+    .car-img {
+      width: 100%;
+      height: 185px;
+      object-fit: cover;
+      background: #e2e8f0;
+      display: block;
+    }
+    .car-body { padding: 14px; }
+    .car-top { display: flex; justify-content: space-between; align-items: start; gap: 8px; }
+    .car-title { font-size: 17px; font-weight: 800; color: var(--primary); }
+    .car-price {
+      background: #fef3c7;
+      color: #b45309;
+      font-weight: 800;
+      padding: 4px 10px;
+      border-radius: 10px;
+      font-size: 14px;
+      white-space: nowrap;
+    }
+    .car-specs {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin: 10px 0 14px;
+      font-size: 12px;
+      color: var(--muted);
+    }
+    .spec-tag { background: var(--bg); padding: 4px 9px; border-radius: 8px; }
+
+    .btn {
+      width: 100%;
+      padding: 13px;
+      border: none;
+      border-radius: 12px;
+      font-family: inherit;
+      font-size: 15px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: 0.15s;
+    }
+    .btn-primary { background: var(--primary); color: #fff; }
+    .btn-accent { background: var(--accent); color: var(--primary); }
+    .btn-outline { background: transparent; border: 1.5px solid var(--primary); color: var(--primary); }
+    .btn:disabled { opacity: 0.55; cursor: not-allowed; }
+
+    .card {
+      background: var(--surface);
+      border-radius: var(--radius);
+      padding: 16px;
+      margin-bottom: 14px;
+      border: 1px solid var(--border);
+      box-shadow: 0 2px 8px rgba(15,23,42,0.04);
+    }
+    .card h2 { font-size: 16px; font-weight: 800; margin-bottom: 12px; color: var(--primary); }
+    .form-group { margin-bottom: 12px; }
+    .form-group label { display: block; font-size: 13px; font-weight: 700; margin-bottom: 5px; color: var(--text); }
+    .form-control {
+      width: 100%;
+      padding: 11px 12px;
+      border: 1px solid var(--border);
+      border-radius: 11px;
+      font-family: inherit;
+      font-size: 14px;
+      background: #f8fafc;
+    }
+    .row-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+
+    .status-pill {
+      display: inline-block;
+      padding: 4px 12px;
+      border-radius: 20px;
+      font-size: 12px;
+      font-weight: 800;
+    }
+    .status-confirmed { background: #d1fae5; color: #065f46; }
+    .status-pending { background: #fef3c7; color: #92400e; }
+    .info-row {
+      display: flex;
+      justify-content: space-between;
+      padding: 8px 0;
+      border-bottom: 1px dashed var(--border);
+      font-size: 13px;
+    }
+    .info-row:last-child { border-bottom: none; }
+
+    .bottom-nav {
+      position: fixed;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      background: var(--surface);
+      border-top: 1px solid var(--border);
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      padding: 8px 4px;
+      z-index: 60;
+      box-shadow: 0 -2px 10px rgba(0,0,0,0.05);
+    }
+    .nav-item {
+      background: none;
+      border: none;
+      font-family: inherit;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 3px;
+      color: var(--muted);
+      font-size: 11px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .nav-item.active { color: var(--primary); }
+    .nav-item span.icon { font-size: 20px; }
+
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(15,23,42,0.6);
+      display: none;
+      align-items: flex-end;
+      justify-content: center;
+      z-index: 100;
+    }
+    .modal-backdrop.open { display: flex; }
+    .modal-sheet {
+      background: var(--surface);
+      width: 100%;
+      max-width: 540px;
+      border-radius: 22px 22px 0 0;
+      padding: 20px;
+      max-height: 90vh;
+      overflow-y: auto;
+    }
+    .toast {
+      position: fixed;
+      top: 74px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: var(--primary);
+      color: #fff;
+      padding: 10px 18px;
+      border-radius: 12px;
+      font-size: 13px;
+      font-weight: 700;
+      z-index: 200;
+      display: none;
+      box-shadow: 0 4px 14px rgba(0,0,0,0.25);
+    }
+  </style>
+</head>
+<body>
+
+  <header class="app-header">
+    <div class="brand">
+      <img src="https://tadaqaqvtjcnanspcboj.supabase.co/storage/v1/object/public/vehicle-images/logo.png" alt="Amine Rent A Car" />
+      <div>
+        <h1>Amine Rent A Car</h1>
+        <p>تطبيق الحريف • تونس</p>
+      </div>
+    </div>
+    <button id="btnInstall" class="install-btn">📲 تثبيت التطبيق</button>
+  </header>
+
+  <div id="toast" class="toast"></div>
+
+  <main class="container">
+    <!-- VIEW 1: FLEET -->
+    <section id="view-cars" class="view active">
+      <input type="text" id="searchCar" class="search-box" placeholder="🔍 ابحث عن سيارة..." oninput="renderCars()" />
+      <div class="chips">
+        <button class="chip active" onclick="setCategory('all', this)">الكل</button>
+        <button class="chip" onclick="setCategory('Économique', this)">اقتصادية</button>
+        <button class="chip" onclick="setCategory('Berline', this)">سيدان</button>
+        <button class="chip" onclick="setCategory('SUV', this)">SUV</button>
+      </div>
+      <div id="carsList">
+        <div class="card" style="text-align:center;color:var(--muted);">جاري تحميل السيارات...</div>
+      </div>
+    </section>
+
+    <!-- VIEW 2: CLIENT SPACE -->
+    <section id="view-space" class="view">
+      <div class="card">
+        <h2>🔐 فضاء الحريف (ARC-XXXX)</h2>
+        <div class="form-group">
+          <label>رمز الحجز</label>
+          <input type="text" id="resCode" class="form-control" placeholder="ARC-XXXX" style="text-transform:uppercase;direction:ltr;text-align:right;" />
+        </div>
+        <div class="form-group">
+          <label>رقم الهاتف</label>
+          <input type="tel" id="resPhone" class="form-control" placeholder="20123456" style="direction:ltr;text-align:right;" />
+        </div>
+        <button class="btn btn-primary" id="btnLookup" onclick="lookupReservation()">عرض تفاصيل حجزي</button>
+      </div>
+
+      <div id="resDetails" style="display:none;">
+        <div class="card">
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
+            <h2 style="margin:0;" id="detCode">ARC-0000</h2>
+            <span id="detStatus" class="status-pill status-pending">قيد الانتظار</span>
+          </div>
+          <div class="info-row"><span>الحريف:</span><strong id="detClient">-</strong></div>
+          <div class="info-row"><span>السيارة:</span><strong id="detCar">-</strong></div>
+          <div class="info-row"><span>تاريخ الاستلام:</span><strong id="detStart">-</strong></div>
+          <div class="info-row"><span>تاريخ الإرجاع:</span><strong id="detEnd">-</strong></div>
+          <div class="info-row"><span>المبلغ الجملي:</span><strong id="detTotal" style="color:#b45309;">0 DT</strong></div>
+          <div class="info-row"><span>التقدير باليورو:</span><strong id="detEur">≈ 0 €</strong></div>
+        </div>
+
+        <div class="card">
+          <h2>📄 إرسال الوثائق</h2>
+          <div class="form-group">
+            <label>نوع الوثيقة</label>
+            <select id="docType" class="form-control">
+              <option value="permis_recto">رخصة السياقة (الوجه الأمامي)</option>
+              <option value="permis_verso">رخصة السياقة (الوجه الخلفي)</option>
+              <option value="cin_passport">بطاقة التعريف / جواز السفر</option>
+              <option value="recu_paiement">وصل الدفع</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <input type="file" id="docFile" accept="image/*,.pdf" class="form-control" />
+          </div>
+          <button class="btn btn-accent" id="btnUploadDoc" onclick="uploadClientDoc()">📤 رفع الوثيقة</button>
+        </div>
+
+        <div class="card">
+          <h2>📝 ملاحظة للإدارة</h2>
+          <div id="paymentMethodsBox" style="font-size:12px;color:var(--muted);margin-bottom:10px;"></div>
+          <div class="form-group">
+            <textarea id="clientNote" rows="2" class="form-control" placeholder="اكتب ملاحظتك هنا..."></textarea>
+          </div>
+          <button class="btn btn-outline" onclick="sendClientNote()">إرسال الملاحظة</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- VIEW 3: AGENCIES -->
+    <section id="view-contact" class="view">
+      <div class="card">
+        <h2>📍 وكالات Amine Rent A Car</h2>
+        <div class="info-row"><span>🏢 باردو:</span><strong>نهج الأندلس، السعيدية باردو</strong></div>
+        <div class="info-row"><span>🏢 الزهور:</span><strong>حي الزهور 4، تونس</strong></div>
+        <div class="info-row"><span>🏖️ الحمامات:</span><strong>الحمامات الجنوبية</strong></div>
+        <div class="info-row"><span>✈️ المطار:</span><strong>مطار تونس قرطاج</strong></div>
+      </div>
+      <div class="card">
+        <h2>🔗 روابط الموقع</h2>
+        <a href="./index.html" style="text-decoration:none;"><button class="btn btn-primary" style="margin-bottom:10px;">🌐 فتح النسخة الكاملة للموقع</button></a>
+        <a href="./compte.html" style="text-decoration:none;"><button class="btn btn-outline">👤 فتح صفحة compte.html</button></a>
+      </div>
+    </section>
+  </main>
+
+  <nav class="bottom-nav">
+    <button class="nav-item active" onclick="switchView('cars', this)">
+      <span class="icon">🚗</span>
+      <span>السيارات</span>
+    </button>
+    <button class="nav-item" onclick="switchView('space', this)">
+      <span class="icon">🎫</span>
+      <span>حجزي (ARC)</span>
+    </button>
+    <button class="nav-item" onclick="switchView('contact', this)">
+      <span class="icon">📍</span>
+      <span>الوكالات</span>
+    </button>
+  </nav>
+
+  <!-- BOOKING MODAL -->
+  <div id="bookingModal" class="modal-backdrop">
+    <div class="modal-sheet">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;">
+        <h2 style="font-size:17px;font-weight:800;" id="modalCarName">حجز سيارة</h2>
+        <button onclick="closeBookingModal()" style="background:none;border:none;font-size:22px;cursor:pointer;">✕</button>
+      </div>
+      <form onsubmit="submitBooking(event)">
+        <input type="hidden" id="bookCarId" />
+        <input type="hidden" id="bookCarPrice" />
+        <div class="form-group">
+          <label>الاسم واللقب *</label>
+          <input type="text" id="bookName" required class="form-control" />
+        </div>
+        <div class="form-group">
+          <label>رقم الهاتف *</label>
+          <input type="tel" id="bookPhone" required class="form-control" />
+        </div>
+        <div class="row-2">
+          <div class="form-group">
+            <label>تاريخ الاستلام *</label>
+            <input type="date" id="bookStart" required class="form-control" onchange="calcBookingTotal()" />
+          </div>
+          <div class="form-group">
+            <label>تاريخ الإرجاع *</label>
+            <input type="date" id="bookEnd" required class="form-control" onchange="calcBookingTotal()" />
+          </div>
+        </div>
+        <div class="form-group">
+          <label>مكان الاستلام</label>
+          <select id="bookLocation" class="form-control">
+            <option value="Bardo">باردو</option>
+            <option value="Cité Ezzouhour 4">حي الزهور 4</option>
+            <option value="Aéroport Tunis-Carthage">مطار تونس قرطاج</option>
+            <option value="Hammamet Sud">الحمامات الجنوبية</option>
+          </select>
+        </div>
+        <div style="background:#fef3c7;padding:12px;border-radius:12px;margin-bottom:14px;display:flex;justify-content:space-between;align-items:center;">
+          <span style="font-size:13px;font-weight:700;">المجموع التقديري:</span>
+          <strong id="bookTotalDisplay" style="font-size:17px;color:#b45309;">0 DT</strong>
+        </div>
+        <button type="submit" class="btn btn-primary" id="btnConfirmBook">✅ تأكيد الحجز</button>
+      </form>
+    </div>
+  </div>
+
+  <script>
+    const SBU = "https://tadaqaqvtjcnanspcboj.supabase.co";
+    const SBK = "sb_publishable_fA2Est6rYrP6Sx1xfyhdOA_IA5TQ6MO";
+    const sb = (window.supabase && typeof window.supabase.createClient === "function")
+      ? window.supabase.createClient(SBU, SBK, { auth: { persistSession: true, autoRefreshToken: true } })
+      : null;
+
+    let allCars = [];
+    let selectedCat = "all";
+    let currentReservation = null;
+
+    async function loadVehicles() {
+      if (!sb) return;
+      try {
+        const { data, error } = await sb.from("vehicles").select("*").order("daily_price", { ascending: true });
+        if (error) throw error;
+        allCars = data || [];
+        renderCars();
+      } catch (err) {
+        console.error(err);
+        document.getElementById("carsList").innerHTML = `<div class="card" style="text-align:center;color:var(--muted);">تعذر تحميل السيارات حالياً</div>`;
+      }
+    }
+
+    async function loadPaymentMethods() {
+      if (!sb) return;
+      try {
+        const { data } = await sb.from("payment_methods").select("*");
+        if (data && data.length) {
+          document.getElementById("paymentMethodsBox").innerHTML =
+            "<strong>وسائل الدفع المتاحة:</strong> " + data.map(p => p.name || p.label || p.rib || "").filter(Boolean).join(" • ");
+        }
+      } catch (_) {}
+    }
+
+    function setCategory(cat, el) {
+      selectedCat = cat;
+      document.querySelectorAll(".chip").forEach(c => c.classList.remove("active"));
+      el.classList.add("active");
+      renderCars();
+    }
+
+    function renderCars() {
+      const q = document.getElementById("searchCar").value.toLowerCase();
+      const list = document.getElementById("carsList");
+      const filtered = allCars.filter(c => {
+        const name = (c.name || c.model || "").toLowerCase();
+        const cat = c.category || "Économique";
+        return name.includes(q) && (selectedCat === "all" || cat.toLowerCase().includes(selectedCat.toLowerCase()));
+      });
+
+      if (!filtered.length) {
+        list.innerHTML = `<div class="card" style="text-align:center;color:var(--muted);">لا توجد سيارات مطابقة</div>`;
+        return;
+      }
+
+      const fallbackImg = "https://tadaqaqvtjcnanspcboj.supabase.co/storage/v1/object/public/vehicle-images/logo.png";
+
+      list.innerHTML = filtered.map(car => {
+        const title = car.name || `${car.brand || ''} ${car.model || ''}`.trim();
+        const price = car.daily_price || car.price || 100;
+        const img = car.image_url || car.image || fallbackImg;
+        const isAvail = car.available !== false && car.status !== 'rented';
+        return `
+          <div class="car-card">
+            <img class="car-img" src="${img}" alt="${title}" onerror="this.src='${fallbackImg}'" />
+            <div class="car-body">
+              <div class="car-top">
+                <div class="car-title">${title}</div>
+                <div class="car-price">${price} DT / يوم</div>
+              </div>
+              <div class="car-specs">
+                <span class="spec-tag">⚙️ ${car.transmission || 'Manuelle'}</span>
+                <span class="spec-tag">⛽ ${car.fuel || 'Essence'}</span>
+                <span class="spec-tag">💺 ${car.seats || 5} مقاعد</span>
+                <span class="spec-tag" style="color:${isAvail ? '#065f46' : '#991b1b'};background:${isAvail ? '#d1fae5' : '#fee2e2'};">
+                  ${isAvail ? '✅ متوفرة' : '⏳ محجوزة'}
+                </span>
+              </div>
+              <button class="btn ${isAvail ? 'btn-primary' : 'btn-outline'}"
+                onclick="openBookingModal('${car.id}', '${title.replace(/'/g, "")}', ${price})">
+                احجز هذه السيارة
+              </button>
+            </div>
+          </div>
+        `;
+      }).join("");
+    }
+
+    function openBookingModal(carId, carName, price) {
+      document.getElementById("bookCarId").value = carId;
+      document.getElementById("bookCarPrice").value = price;
+      document.getElementById("modalCarName").textContent = "حجز: " + carName;
+      const today = new Date().toISOString().split("T")[0];
+      document.getElementById("bookStart").min = today;
+      document.getElementById("bookEnd").min = today;
+      document.getElementById("bookTotalDisplay").textContent = price + " DT";
+      document.getElementById("bookingModal").classList.add("open");
+    }
+
+    function closeBookingModal() {
+      document.getElementById("bookingModal").classList.remove("open");
+    }
+
+    function calcBookingTotal() {
+      const s = document.getElementById("bookStart").value;
+      const e = document.getElementById("bookEnd").value;
+      const price = Number(document.getElementById("bookCarPrice").value || 0);
+      if (s && e) {
+        const diff = Math.max(1, Math.ceil((new Date(e) - new Date(s)) / (1000 * 60 * 60 * 24)));
+        document.getElementById("bookTotalDisplay").textContent = `${diff * price} DT (${diff} أيام)`;
+        return diff * price;
+      }
+      return price;
+    }
+
+    async function submitBooking(ev) {
+      ev.preventDefault();
+      if (!sb) return showToast("تعذر الاتصال بـ Supabase");
+      const btn = document.getElementById("btnConfirmBook");
+      btn.disabled = true;
+      btn.textContent = "جاري الإرسال...";
+
+      const code = "ARC-" + Math.floor(1000 + Math.random() * 9000);
+      const total = calcBookingTotal();
+      const payload = {
+        reservation_code: code,
+        client_name: document.getElementById("bookName").value.trim(),
+        client_phone: document.getElementById("bookPhone").value.trim(),
+        vehicle_id: document.getElementById("bookCarId").value,
+        vehicle_name: document.getElementById("modalCarName").textContent.replace("حجز: ", ""),
+        start_date: document.getElementById("bookStart").value,
+        end_date: document.getElementById("bookEnd").value,
+        pickup_location: document.getElementById("bookLocation").value,
+        total_amount: total,
+        status: "pending"
+      };
+
+      try {
+        const { error } = await sb.from("reservations").insert([payload]);
+        if (error) throw error;
+        await sb.from("reservation_logs").insert([{
+          reservation_code: code,
+          action: "app_booking_created",
+          details: `${payload.client_name} - ${payload.vehicle_name}`
+        }]);
+        closeBookingModal();
+        showToast(`🎉 تم تسجيل حجزك! الرمز: ${code}`);
+        document.getElementById("resCode").value = code;
+        document.getElementById("resPhone").value = payload.client_phone;
+        switchView("space", document.querySelectorAll(".nav-item")[1]);
+      } catch (err) {
+        console.error(err);
+        showToast("❌ تعذر إرسال الحجز");
+      } finally {
+        btn.disabled = false;
+        btn.textContent = "✅ تأكيد الحجز";
+      }
+    }
+
+    async function lookupReservation() {
+      if (!sb) return;
+      const code = document.getElementById("resCode").value.trim().toUpperCase();
+      const phone = document.getElementById("resPhone").value.trim();
+      if (!code || !phone) return showToast("أدخل رمز الحجز ورقم الهاتف");
+
+      const btn = document.getElementById("btnLookup");
+      btn.disabled = true;
+      btn.textContent = "جاري البحث...";
+
+      try {
+        let data = null;
+        const rpcRes = await sb.rpc("get_my_reservation", { p_code: code, p_phone: phone });
+        if (!rpcRes.error && rpcRes.data) {
+          data = Array.isArray(rpcRes.data) ? rpcRes.data[0] : rpcRes.data;
+        } else {
+          const tblRes = await sb
+            .from("reservations")
+            .select("*")
+            .eq("reservation_code", code)
+            .eq("client_phone", phone)
+            .maybeSingle();
+          data = tblRes.data;
+        }
+
+        if (!data) return showToast("لم يتم العثور على حجز مطابق");
+
+        currentReservation = data;
+        document.getElementById("resDetails").style.display = "block";
+        document.getElementById("detCode").textContent = data.reservation_code || code;
+        document.getElementById("detClient").textContent = data.client_name || "-";
+        document.getElementById("detCar").textContent = data.vehicle_name || "-";
+        document.getElementById("detStart").textContent = data.start_date || "-";
+        document.getElementById("detEnd").textContent = data.end_date || "-";
+        const totalDt = Number(data.total_amount || 0);
+        document.getElementById("detTotal").textContent = totalDt + " DT";
+        document.getElementById("detEur").textContent = `≈ ${(totalDt / 3.35).toFixed(2)} €`;
+
+        const st = document.getElementById("detStatus");
+        if (data.status === "confirmed") {
+          st.textContent = "مؤكد ✅";
+          st.className = "status-pill status-confirmed";
+        } else {
+          st.textContent = "قيد المراجعة ⏳";
+          st.className = "status-pill status-pending";
+        }
+      } catch (err) {
+        console.error(err);
+        showToast("خطأ أثناء البحث");
+      } finally {
+        btn.disabled = false;
+        btn.textContent = "عرض تفاصيل حجزي";
+      }
+    }
+
+    async function uploadClientDoc() {
+      if (!currentReservation || !sb) return;
+      const file = document.getElementById("docFile").files[0];
+      if (!file) return showToast("اختر ملفاً أولاً");
+
+      const btn = document.getElementById("btnUploadDoc");
+      btn.disabled = true;
+      btn.textContent = "جاري الرفع...";
+
+      try {
+        const docType = document.getElementById("docType").value;
+        const ext = file.name.split(".").pop();
+        const path = `${currentReservation.reservation_code}/${docType}_${Date.now()}.${ext}`;
+        const { error } = await sb.storage.from("client-documents").upload(path, file, { upsert: true });
+        if (error) throw error;
+        await sb.from("reservation_logs").insert([{
+          reservation_code: currentReservation.reservation_code,
+          action: "client_doc_uploaded",
+          details: `${docType}: ${path}`
+        }]);
+        document.getElementById("docFile").value = "";
+        showToast("✅ تم رفع الوثيقة بنجاح");
+      } catch (err) {
+        console.error(err);
+        showToast("❌ تعذر رفع الوثيقة");
+      } finally {
+        btn.disabled = false;
+        btn.textContent = "📤 رفع الوثيقة";
+      }
+    }
+
+    async function sendClientNote() {
+      if (!currentReservation || !sb) return;
+      const note = document.getElementById("clientNote").value.trim();
+      if (!note) return showToast("اكتب ملاحظة أولاً");
+      try {
+        await sb.from("reservation_logs").insert([{
+          reservation_code: currentReservation.reservation_code,
+          action: "client_note",
+          details: note
+        }]);
+        document.getElementById("clientNote").value = "";
+        showToast("✅ تم إرسال الملاحظة");
+      } catch (_) {
+        showToast("تعذر إرسال الملاحظة");
+      }
+    }
+
+    function switchView(viewName, btnEl) {
+      document.querySelectorAll(".view").forEach(v => v.classList.remove("active"));
+      document.getElementById("view-" + viewName).classList.add("active");
+      document.querySelectorAll(".nav-item").forEach(n => n.classList.remove("active"));
+      if (btnEl) btnEl.classList.add("active");
+    }
+
+    function showToast(msg) {
+      const t = document.getElementById("toast");
+      t.textContent = msg;
+      t.style.display = "block";
+      setTimeout(() => { t.style.display = "none"; }, 3200);
+    }
+
+    if ("serviceWorker" in navigator) {
+      navigator.serviceWorker.register("./sw.js").catch(() => {});
+    }
+    let deferredPrompt;
+    window.addEventListener("beforeinstallprompt", (e) => {
+      e.preventDefault();
+      deferredPrompt = e;
+      const btn = document.getElementById("btnInstall");
+      btn.style.display = "inline-block";
+      btn.onclick = async () => {
+        deferredPrompt.prompt();
+        await deferredPrompt.userChoice;
+        deferredPrompt = null;
+        btn.style.display = "none";
+      };
+    });
+
+    loadVehicles();
+    loadPaymentMethods();
+  </script>
+</body>
+</html>
