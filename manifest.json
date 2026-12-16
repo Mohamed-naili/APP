@@ -1,0 +1,23 @@
+{
+  "name": "Amine Rent A Car - فضاء الحريف",
+  "short_name": "Amine Rent",
+  "description": "تطبيق كراء السيارات ومتابعة الحجز - Amine Rent A Car",
+  "start_url": "./app.html",
+  "display": "standalone",
+  "background_color": "#0f172a",
+  "theme_color": "#0f172a",
+  "orientation": "portrait",
+  "icons": [
+    {
+      "src": "https://tadaqaqvtjcnanspcboj.supabase.co/storage/v1/object/public/vehicle-images/logo.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "https://tadaqaqvtjcnanspcboj.supabase.co/storage/v1/object/public/vehicle-images/logo.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
